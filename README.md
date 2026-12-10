@@ -1,4 +1,5 @@
 # ∑ CogniMath — Adaptive Math Misconception & Bayesian Mastery Engine
+https://github.com/bismac707/cognitive-adaptive-engine.git
 
 **CogniMath** is an intelligent EdTech diagnostic engine that goes beyond binary right/wrong grading. It combines **Computer Algebra (`SymPy`)** to pinpoint exact conceptual errors in student algebraic expressions with **Bayesian Knowledge Tracing (BKT)** to dynamically estimate skill mastery and adapt question selection in real time.
 
