@@ -151,7 +151,12 @@
   </main>
 
   <script>
-    let currentQuestion = null;
+   const API_BASE =
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname === "localhost"
+        ? "http://127.0.0.1:8000"
+        : "https://YOUR-SERVICE-NAME.onrender.com";
+         let currentQuestion = null;
     let masteryChart = null;
     let misconceptionChart = null;
 
@@ -199,7 +204,7 @@
     }
 
     async function loadNextQuestion() {
-      const res = await fetch('/api/next-question');
+      const res = await fetch(`${API_BASE}/api/next-question`);
       const data = await res.json();
       currentQuestion = data.question;
 
@@ -218,7 +223,7 @@
       if (!currentQuestion) return;
 
       const studentAnswer = document.getElementById('studentInput').value;
-      const res = await fetch('/api/submit', {
+      const res = await fetch('${API_BASE}/api/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -282,7 +287,7 @@
     }
 
     async function loadTeacherAnalytics() {
-      const res = await fetch('/api/cohort-analytics');
+      const res = await fetch(`${API_BASE}/api/cohort-analytics`);
       const data = await res.json();
 
       document.getElementById('cohortSize').textContent = `${data.cohort_size} Students`;
@@ -314,7 +319,7 @@
     }
 
     async function resetSession() {
-      await fetch('/api/reset', { method: 'POST' });
+      await fetch(`${API_BASE}/api/reset`, { method: 'POST' });
       if (masteryChart) masteryChart.destroy();
       loadNextQuestion();
     }

@@ -15,7 +15,13 @@ app = FastAPI(
     description="Bayesian Knowledge Tracing & SymPy Symbolic Misconception Engine",
     version="1.0.0",
 )
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://bismac707.github.io", "http://127.0.0.1:8000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
