@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CogniMath | Adaptive BKT & Symbolic Misconception Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] } };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg shadow-lg shadow-indigo-500/30">∑</div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight text-white">CogniMath <span class="text-indigo-400 font-medium">Engine</span></h1>
+          <p class="text-xs text-slate-400">Bayesian Knowledge Tracing + SymPy Symbolic Diagnostics</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 bg-slate-800 p-1 rounded-lg border border-slate-700">
+        <button id="tabStudent" onclick="switchTab('student')" class="px-4 py-1.5 rounded-md text-sm font-medium bg-indigo-600 text-white transition">
+          Student Diagnostic Lab
+        </button>
+        <button id="tabTeacher" onclick="switchTab('teacher')" class="px-4 py-1.5 rounded-md text-sm font-medium text-slate-300 hover:text-white transition">
+          Teacher Cohort Analytics
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-8">
+
+    <!-- ================= STUDENT VIEW ================= -->
+    <section id="studentView" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- Left: Problem Solver & Symbolic Feedback -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <span id="skillBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+              Loading Skill...
+            </span>
+            <span id="difficultyBadge" class="text-xs font-medium text-slate-400">Difficulty: —</span>
+          </div>
+
+          <!-- LaTeX Question Prompt -->
+          <div id="questionBox" class="my-6 p-6 bg-slate-950 rounded-xl border border-slate-800 text-xl text-center min-h-[96px] flex items-center justify-center">
+            Loading problem...
+          </div>
+
+          <!-- Answer Input -->
+          <form id="answerForm" onsubmit="handleSubmit(event)" class="space-y-4">
+            <div>
+              <label for="studentInput" class="block text-xs uppercase tracking-wider text-slate-400 mb-2">
+                Enter Algebraic Expression (e.g., <code class="text-indigo-300">6x + 11</code> or <code class="text-indigo-300">x^2 + 8x + 16</code>)
+              </label>
+              <div class="flex gap-3">
+                <input
+                  id="studentInput"
+                  type="text"
+                  required
+                  autocomplete="off"
+                  placeholder="Type your simplified answer..."
+                  class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white font-mono focus:outline-none focus:border-indigo-500"
+                />
+                <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-white shadow-lg shadow-indigo-600/20 transition">
+                  Diagnose
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Diagnostic Output Card -->
+          <div id="diagnosisCard" class="hidden mt-6 p-5 rounded-xl border transition-all">
+            <div class="flex items-center justify-between mb-2">
+              <span id="diagTitle" class="font-bold text-base"></span>
+              <span id="diagCode" class="text-xs font-mono px-2.5 py-0.5 rounded bg-slate-950/60"></span>
+            </div>
+            <p id="diagFeedback" class="text-sm leading-relaxed mb-3"></p>
+            <div class="text-xs bg-slate-950/60 p-3 rounded-lg border border-white/10">
+              <strong class="text-indigo-300">Targeted Hint:</strong> <span id="diagHint" class="text-slate-300"></span>
+            </div>
+            <div class="mt-4 flex justify-end">
+              <button onclick="loadNextQuestion()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-white transition">
+                Next Adaptive Question →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Mastery Trajectory Chart -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold text-white">Real-Time Bayesian Mastery Trajectory $P(L_n)$</h2>
+            <button onclick="resetSession()" class="text-xs text-slate-400 hover:text-rose-400 transition">Reset Session</button>
+          </div>
+          <canvas id="masteryChart" height="120"></canvas>
+        </div>
+      </div>
+
+      <!-- Right: Bayesian Skill States -->
+      <div class="lg:col-span-5 space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <h2 class="font-semibold text-white mb-1">Bayesian Knowledge State</h2>
+          <p class="text-xs text-slate-400 mb-5">Target mastery threshold: <span class="text-emerald-400 font-semibold">90%</span>. Next question automatically targets your lowest skill.</p>
+          <div id="skillsContainer" class="space-y-4"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <h3 class="font-semibold text-sm text-slate-300 mb-2">How the Engine Works</h3>
+          <ul class="text-xs text-slate-400 space-y-2 leading-relaxed">
+            <li><strong class="text-slate-200">1. SymPy Equivalence:</strong> Parses implicit notation (e.g., <code>3x</code>) into an AST and checks symbolic difference <code>simplify(student - target) == 0</code>.</li>
+            <li><strong class="text-slate-200">2. Error Signatures:</strong> Matches incorrect inputs against algebraic bug patterns (e.g., Freshman's Dream, omitted chain rule).</li>
+            <li><strong class="text-slate-200">3. Bayesian Update:</strong> Updates $P(L_n)$ using slip $P(S)$, guess $P(G)$, and learning transition $P(T)$.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TEACHER ANALYTICS VIEW ================= -->
+    <section id="teacherView" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+          <p class="text-xs text-slate-400 uppercase">Active Cohort Size</p>
+          <p id="cohortSize" class="text-3xl font-bold text-white mt-1">—</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+          <p class="text-xs text-slate-400 uppercase">Mean Concept Mastery</p>
+          <p id="avgMastery" class="text-3xl font-bold text-emerald-400 mt-1">—</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+          <p class="text-xs text-slate-400 uppercase">Primary Bottleneck</p>
+          <p class="text-lg font-bold text-amber-400 mt-2">Binomial Cross-Terms (2ab)</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+        <h2 class="font-semibold text-white mb-1">Class-Wide Misconception Frequency</h2>
+        <p class="text-xs text-slate-400 mb-6">Aggregated symbolic error signatures detected across student submissions.</p>
+        <canvas id="misconceptionChart" height="110"></canvas>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let currentQuestion = null;
+    let masteryChart = null;
+    let misconceptionChart = null;
+
+    function switchTab(tab) {
+      const isStudent = tab === 'student';
+      document.getElementById('studentView').classList.toggle('hidden', !isStudent);
+      document.getElementById('teacherView').classList.toggle('hidden', isStudent);
+
+      document.getElementById('tabStudent').className = isStudent
+        ? 'px-4 py-1.5 rounded-md text-sm font-medium bg-indigo-600 text-white transition'
+        : 'px-4 py-1.5 rounded-md text-sm font-medium text-slate-300 hover:text-white transition';
+
+      document.getElementById('tabTeacher').className = !isStudent
+        ? 'px-4 py-1.5 rounded-md text-sm font-medium bg-indigo-600 text-white transition'
+        : 'px-4 py-1.5 rounded-md text-sm font-medium text-slate-300 hover:text-white transition';
+
+      if (!isStudent) loadTeacherAnalytics();
+    }
+
+    function renderSkills(masteryStates) {
+      const container = document.getElementById('skillsContainer');
+      container.innerHTML = '';
+
+      Object.values(masteryStates).forEach(skill => {
+        const pct = Math.round(skill.p_mastery * 100);
+        const barColor = pct >= 90 ? 'bg-emerald-500' : pct >= 50 ? 'bg-indigo-500' : 'bg-amber-500';
+        const statusText = pct >= 90 ? 'Mastered' : `${pct}% Mastery`;
+
+        container.innerHTML += `
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm font-medium text-slate-200">${skill.skill_name}</span>
+              <span class="text-xs font-bold ${pct >= 90 ? 'text-emerald-400' : 'text-indigo-300'}">${statusText}</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+              <div class="${barColor} h-2.5 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500 mt-2">
+              <span>Attempts: ${skill.attempts}</span>
+              <span>Slip P(S): ${skill.p_slip} | Guess P(G): ${skill.p_guess}</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function loadNextQuestion() {
+      const res = await fetch('/api/next-question');
+      const data = await res.json();
+      currentQuestion = data.question;
+
+      document.getElementById('diagnosisCard').classList.add('hidden');
+      document.getElementById('studentInput').value = '';
+      document.getElementById('skillBadge').textContent = data.mastery_states[currentQuestion.skill_id].skill_name;
+      document.getElementById('difficultyBadge').textContent = `Difficulty: ${currentQuestion.difficulty}`;
+      document.getElementById('questionBox').innerHTML = `$$${currentQuestion.prompt_latex}$$`;
+
+      renderSkills(data.mastery_states);
+      if (window.MathJax) MathJax.typesetPromise();
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      if (!currentQuestion) return;
+
+      const studentAnswer = document.getElementById('studentInput').value;
+      const res = await fetch('/api/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question_id: currentQuestion.id,
+          student_answer: studentAnswer,
+        }),
+      });
+
+      const data = await res.json();
+      const diag = data.diagnosis;
+      const card = document.getElementById('diagnosisCard');
+
+      card.classList.remove('hidden', 'bg-emerald-950/40', 'border-emerald-500/40', 'bg-rose-950/40', 'border-rose-500/40');
+      if (diag.is_correct) {
+        card.classList.add('bg-emerald-950/40', 'border-emerald-500/40');
+        document.getElementById('diagTitle').className = 'font-bold text-base text-emerald-400';
+      } else {
+        card.classList.add('bg-rose-950/40', 'border-rose-500/40');
+        document.getElementById('diagTitle').className = 'font-bold text-base text-rose-400';
+      }
+
+      document.getElementById('diagTitle').textContent = diag.title;
+      document.getElementById('diagCode').textContent = diag.code;
+      document.getElementById('diagFeedback').textContent = diag.feedback;
+      document.getElementById('diagHint').textContent = diag.hint;
+
+      renderSkills(data.mastery_states);
+      updateMasteryChart(data.history);
+    }
+
+    function updateMasteryChart(history) {
+      const labels = history.map(h => `Step ${h.step} (${h.question_id})`);
+      const values = history.map(h => Math.round(h.updated_mastery * 100));
+
+      const ctx = document.getElementById('masteryChart').getContext('2d');
+      if (masteryChart) masteryChart.destroy();
+
+      masteryChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Posterior Mastery P(Lₙ) %',
+            data: values,
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.15)',
+            borderWidth: 2.5,
+            tension: 0.3,
+            fill: true,
+            pointRadius: 5,
+          }]
+        },
+        options: {
+          scales: {
+            y: { min: 0, max: 100, grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+            x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+          },
+          plugins: { legend: { labels: { color: '#e2e8f0' } } }
+        }
+      });
+    }
+
+    async function loadTeacherAnalytics() {
+      const res = await fetch('/api/cohort-analytics');
+      const data = await res.json();
+
+      document.getElementById('cohortSize').textContent = `${data.cohort_size} Students`;
+      document.getElementById('avgMastery').textContent = `${Math.round(data.avg_mastery_rate * 100)}%`;
+
+      const ctx = document.getElementById('misconceptionChart').getContext('2d');
+      if (misconceptionChart) misconceptionChart.destroy();
+
+      misconceptionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: data.top_misconceptions.map(m => m.label),
+          datasets: [{
+            label: 'Students Exhibiting Misconception',
+            data: data.top_misconceptions.map(m => m.count),
+            backgroundColor: ['#f59e0b', '#ef4444', '#6366f1', '#8b5cf6', '#10b981'],
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          scales: {
+            x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+            y: { grid: { display: false }, ticks: { color: '#e2e8f0' } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    async function resetSession() {
+      await fetch('/api/reset', { method: 'POST' });
+      if (masteryChart) masteryChart.destroy();
+      loadNextQuestion();
+    }
+
+    // Initialize on page load
+    loadNextQuestion();
+  </script>
+</body>
+</html>
